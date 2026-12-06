@@ -1,0 +1,16 @@
+# Secrets — never commit these
+config.json
+.env
+*.key
+*.pem
+
+# Runtime artifacts
+port.txt
+test-log.txt
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/

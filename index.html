@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #04090f radial-gradient(ellipse at 50% 30%, #0a2036 0%, #04090f 60%);
+    color: #cfeeff; font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    overflow: hidden;
+  }
+  .scanlines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: .35;
+    background: repeating-linear-gradient(0deg, rgba(120,220,255,.03) 0 1px, transparent 1px 3px);
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 26px; border-bottom: 1px solid rgba(55,200,255,.25);
+    background: linear-gradient(90deg, rgba(10,40,70,.55), rgba(10,40,70,.15) 50%, rgba(10,40,70,.55));
+  }
+  header .title { font-size: 26px; letter-spacing: 6px; color: #eaf7ff; font-weight: 600; }
+  header .title span { color: #f0b23e; }
+  header .sub { font-size: 11px; letter-spacing: 3px; color: #6db9dd; margin-top: 2px; }
+  .head-right { text-align: right; font-size: 13px; color: #9fd8f2; line-height: 1.7; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: #39e75f; box-shadow: 0 0 8px #39e75f; margin-right: 6px; vertical-align: middle; }
+  main { display: grid; grid-template-columns: 1fr 430px; gap: 18px; padding: 18px 26px 8px; height: calc(100% - 118px); }
+  .panel {
+    background: rgba(8, 28, 48, .55); border: 1px solid rgba(55,200,255,.28);
+    border-radius: 10px; position: relative; overflow: hidden;
+  }
+  .panel::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(55,200,255,.07), transparent 30%);
+  }
+  .left { display: flex; flex-direction: column; align-items: center; padding: 12px; }
+  .reactor-wrap { position: relative; width: min(46vh, 420px); height: min(46vh, 420px); margin-top: 6px; }
+  .reactor { width: 100%; height: 100%; filter: drop-shadow(0 0 18px rgba(55,200,255,.55)); }
+  .spin { transform-origin: 200px 200px; animation: spin 14s linear infinite; }
+  .spin-rev { transform-origin: 200px 200px; animation: spin-rev 22s linear infinite; }
+  .spin-fast { transform-origin: 200px 200px; animation: spin 5s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes spin-rev { to { transform: rotate(-360deg); } }
+  .core { animation: breathe 3.2s ease-in-out infinite; transform-origin: 200px 200px; }
+  @keyframes breathe { 0%,100% { opacity: .85; } 50% { opacity: 1; } }
+  .reactor-label {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; pointer-events: none;
+  }
+  .reactor-label .big { font-size: 30px; letter-spacing: 4px; color: #fff; text-shadow: 0 0 14px #37c8ff; }
+  .reactor-label .small { font-size: 11px; letter-spacing: 5px; color: #7cc7e8; margin-top: 6px; }
+  #wave { width: 92%; height: 84px; margin-top: 14px; }
+  .wave-title { font-size: 11px; letter-spacing: 4px; color: #6db9dd; margin-top: 10px; }
+  .wave-title b { color: #f0b23e; font-weight: 600; }
+  .chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+  .chips button {
+    background: rgba(55,200,255,.08); color: #aee6ff; border: 1px solid rgba(55,200,255,.4);
+    border-radius: 20px; padding: 6px 14px; font-size: 12px; cursor: pointer; letter-spacing: 1px;
+  }
+  .chips button:hover { background: rgba(55,200,255,.22); }
+  /* chat */
+  .chat { display: flex; flex-direction: column; }
+  .chat-head {
+    padding: 12px 16px; border-bottom: 1px solid rgba(55,200,255,.25);
+    font-size: 13px; letter-spacing: 4px; color: #9fd8f2;
+  }
+  .chat-head b { color: #f0b23e; }
+  #log { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 92%; padding: 10px 13px; border-radius: 10px; font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: rgba(240,178,62,.14); border: 1px solid rgba(240,178,62,.45); color: #ffe9c4; }
+  .msg.jarvis { align-self: flex-start; background: rgba(55,200,255,.09); border: 1px solid rgba(55,200,255,.4); color: #d9f4ff; }
+  .msg .who { display: block; font-size: 10px; letter-spacing: 3px; opacity: .75; margin-bottom: 4px; }
+  .msg.thinking { opacity: .65; font-style: italic; }
+  .input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid rgba(55,200,255,.25); }
+  #text { flex: 1; background: rgba(4, 14, 24, .8); border: 1px solid rgba(55,200,255,.4);
+    border-radius: 8px; color: #eaf7ff; padding: 10px 12px; font-size: 14px; outline: none; }
+  #text:focus { border-color: #37c8ff; box-shadow: 0 0 10px rgba(55,200,255,.35); }
+  .btn { border: 1px solid rgba(55,200,255,.5); background: rgba(55,200,255,.14); color: #cfeeff;
+    border-radius: 8px; padding: 0 16px; font-size: 14px; cursor: pointer; letter-spacing: 2px; }
+  .btn:hover { background: rgba(55,200,255,.3); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #mic { border-radius: 50%; width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; border-color: rgba(240,178,62,.6); background: rgba(240,178,62,.14); }
+  #mic.listening { background: rgba(240,178,62,.45); box-shadow: 0 0 14px rgba(240,178,62,.7); animation: breathe 1.2s ease-in-out infinite; }
+  footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 8px 26px 0; padding: 9px 16px; border: 1px solid rgba(55,200,255,.28);
+    border-radius: 8px; background: rgba(8, 28, 48, .55); font-size: 12.5px; color: #9fd8f2; letter-spacing: 1px;
+  }
+  footer b { color: #eaf7ff; font-weight: 600; }
+  footer .gold { color: #f0b23e; }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(55,200,255,.35); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<header>
+  <div>
+    <div class="title">J.A.R.V.I.S <span>贾维斯</span></div>
+    <div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM · STARK INDUSTRIES</div>
+  </div>
+  <div class="head-right">
+    <div><span class="dot"></span>SYSTEM ONLINE</div>
+    <div id="clock">--:--:--</div>
+    <div id="date">----/--/--</div>
+  </div>
+</header>
+
+<main>
+  <section class="panel left">
+    <div class="reactor-wrap">
+      <svg class="reactor" viewBox="0 0 400 400" aria-label="arc reactor">
+        <defs>
+          <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="35%" stop-color="#bfefff"/>
+            <stop offset="70%" stop-color="#37c8ff"/>
+            <stop offset="100%" stop-color="#0a5e8a"/>
+          </radialGradient>
+          <radialGradient id="ringGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#37c8ff" stop-opacity="0"/>
+            <stop offset="85%" stop-color="#37c8ff" stop-opacity=".55"/>
+            <stop offset="100%" stop-color="#9feaff" stop-opacity=".9"/>
+          </radialGradient>
+        </defs>
+        <!-- 外圈刻度 -->
+        <g class="spin-rev" stroke="#37c8ff" stroke-width="2" opacity=".8">
+          <circle cx="200" cy="200" r="188" fill="none" stroke-dasharray="3 9"/>
+          <circle cx="200" cy="200" r="176" fill="none" stroke-dasharray="26 14" stroke-width="5"/>
+        </g>
+        <!-- 中圈弧段 -->
+        <g class="spin" stroke="#9feaff" stroke-width="7" fill="none" stroke-linecap="round">
+          <circle cx="200" cy="200" r="150" stroke-dasharray="120 60 40 140" opacity=".9"/>
+        </g>
+        <g class="spin-rev" stroke="#f0b23e" stroke-width="3" fill="none">
+          <circle cx="200" cy="200" r="132" stroke-dasharray="8 18" opacity=".85"/>
+        </g>
+        <!-- 反应堆芯体 -->
+        <circle cx="200" cy="200" r="118" fill="url(#ringGrad)"/>
+        <g fill="#0a2036">
+          <rect x="192" y="86" width="16" height="34" rx="3"/>
+          <rect x="192" y="280" width="16" height="34" rx="3"/>
+          <rect x="86" y="192" width="34" height="16" rx="3"/>
+          <rect x="280" y="192" width="34" height="16" rx="3"/>
+          <rect x="126" y="126" width="16" height="26" rx="3" transform="rotate(-45 134 139)"/>
+          <rect x="258" y="126" width="16" height="26" rx="3" transform="rotate(45 266 139)"/>
+          <rect x="126" y="248" width="16" height="26" rx="3" transform="rotate(45 134 261)"/>
+          <rect x="258" y="248" width="16" height="26" rx="3" transform="rotate(-45 266 261)"/>
+        </g>
+        <g class="core">
+          <circle cx="200" cy="200" r="74" fill="url(#coreGrad)"/>
+          <circle cx="200" cy="200" r="74" fill="none" stroke="#eaf7ff" stroke-width="2" opacity=".8"/>
+          <circle cx="200" cy="200" r="52" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".6"/>
+        </g>
+      </svg>
+      <div class="reactor-label">
+        <div class="big">ARC</div>
+        <div class="small">REACTOR · 3.0 GJ/s</div>
+      </div>
+    </div>
+    <canvas id="wave" width="640" height="84"></canvas>
+    <div class="wave-title">VOICE WAVEFORM · <b id="wave-state">STANDBY 待机</b></div>
+    <div class="chips">
+      <button data-q="你是谁">你是谁</button>
+      <button data-q="现在几点了">现在几点了</button>
+      <button data-q="检查一下系统状态">检查系统状态</button>
+      <button data-q="给我讲个关于钢铁侠的冷知识">钢铁侠冷知识</button>
+    </div>
+  </section>
+
+  <section class="panel chat">
+    <div class="chat-head">COMMS LINK · 通讯频道 · <b>STARK · 先生</b></div>
+    <div id="log"></div>
+    <div class="input-row">
+      <button id="mic" class="btn" title="语音输入">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0b23e" stroke-width="2" stroke-linecap="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/>
+        </svg>
+      </button>
+      <input id="text" type="text" placeholder="输入指令，或点话筒直接说…" autocomplete="off">
+      <button id="send" class="btn">发送</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>GPU <b id="gpu">--</b> · 占用 <b id="gpu-util">--</b> · 温度 <b id="gpu-temp">--</b> · 显存 <b id="gpu-mem">--</b></span>
+  <span>MODEL <b class="gold" id="model">--</b></span>
+  <span>LOCALHOST <b class="gold">127.0.0.1</b> · <b id="port">8765</b></span>
+</footer>
+
+<script>
+(function () {
+  var log = document.getElementById('log');
+  var text = document.getElementById('text');
+  var sendBtn = document.getElementById('send');
+  var micBtn = document.getElementById('mic');
+  var waveState = document.getElementById('wave-state');
+  var canvas = document.getElementById('wave');
+  var ctx = canvas.getContext('2d');
+
+  // ---- 时钟 ----
+  function tickClock() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    document.getElementById('clock').textContent =
+      p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    document.getElementById('date').textContent =
+      d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) +
+      ' 星期' + '日一二三四五六'[d.getDay()];
+  }
+  tickClock(); setInterval(tickClock, 1000);
+
+  // ---- 状态轮询 ----
+  function pollStatus() {
+    fetch('/api/status').then(function (r) { return r.json(); }).then(function (s) {
+      document.getElementById('gpu').textContent = s.gpu || '--';
+      document.getElementById('gpu-util').textContent = s.util || '--';
+      document.getElementById('gpu-temp').textContent = s.temp || '--';
+      document.getElementById('gpu-mem').textContent =
+        (s.mem_used && s.mem_total) ? (s.mem_used + ' / ' + s.mem_total) : '--';
+      document.getElementById('model').textContent = s.model || '--';
+    }).catch(function () { /* 保持旧值 */ });
+  }
+  pollStatus(); setInterval(pollStatus, 2000);
+
+  // ---- 波形 ----
+  var audioCtx = null, analyser = null, audioEl = null, playing = false, idleT = 0;
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      audioEl = new Audio();
+      var src = audioCtx.createMediaElementSource(audioEl);
+      src.connect(analyser); analyser.connect(audioCtx.destination);
+      audioEl.addEventListener('ended', function () { playing = false; waveState.textContent = 'STANDBY 待机'; });
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function drawWave() {
+    requestAnimationFrame(drawWave);
+    var W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#37c8ff';
+    var bars = 72, bw = W / bars;
+    if (playing && analyser) {
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+      for (var i = 0; i < bars; i++) {
+        var v = data[Math.floor(i * data.length / bars)] / 255;
+        var h = Math.max(3, v * H * 0.92);
+        ctx.globalAlpha = 0.45 + v * 0.55;
+        ctx.fillRect(i * bw + 1, (H - h) / 2, bw - 2, h);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      idleT += 0.03;
+      ctx.globalAlpha = 0.55;
+      for (var j = 0; j < bars; j++) {
+        var s = Math.sin(j * 0.32 + idleT * 2) * 0.5 + 0.5;
+        var h2 = 4 + s * 12;
+        ctx.fillRect(j * bw + 1, (H - h2) / 2, bw - 2, h2);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  drawWave();
+
+  function speak(textToSay) {
+    ensureAudio();
+    var url = '/api/tts?text=' + encodeURIComponent(textToSay);
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('tts http ' + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      audioEl.src = URL.createObjectURL(blob);
+      playing = true; waveState.textContent = 'SPEAKING 说话中';
+      audioEl.play().catch(function () { playing = false; waveState.textContent = 'STANDBY 待机'; });
+    }).catch(function () { /* 静默失败，不打断对话 */ });
+  }
+
+  // ---- 对话 ----
+  function addMsg(who, content, cls) {
+    var div = document.createElement('div');
+    div.className = 'msg ' + cls;
+    var w = document.createElement('span');
+    w.className = 'who';
+    w.textContent = who;
+    div.appendChild(w);
+    div.appendChild(document.createTextNode(content));
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+  addMsg('JARVIS', '先生，早上好——不论现在是几点，对我来说都是为您服务的时间。\n系统全部在线。您可以直接说话，或者输入指令。', 'jarvis');
+
+  var busy = false;
+  function send(q) {
+    q = (q || '').trim();
+    if (!q || busy) return;
+    busy = true; sendBtn.disabled = true;
+    addMsg('先生', q, 'user');
+    text.value = '';
+    var th = addMsg('JARVIS', '正在处理，先生……', 'jarvis thinking');
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: q })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      th.remove();
+      var reply = d.reply || ('先生，抱歉，刚才的请求没有返回内容。' + (d.error ? '（' + d.error + '）' : ''));
+      addMsg('JARVIS', reply, 'jarvis');
+      speak(reply);
+    }).catch(function (e) {
+      th.remove();
+      addMsg('JARVIS', '先生，连接出现问题，请检查本地服务是否在运行。', 'jarvis');
+    }).finally(function () {
+      busy = false; sendBtn.disabled = false; text.focus();
+    });
+  }
+  sendBtn.addEventListener('click', function () { ensureAudio(); send(text.value); });
+  text.addEventListener('keydown', function (e) { if (e.key === 'Enter') { ensureAudio(); send(text.value); } });
+  document.querySelectorAll('.chips button').forEach(function (b) {
+    b.addEventListener('click', function () { ensureAudio(); send(b.getAttribute('data-q')); });
+  });
+
+  // ---- 语音识别（浏览器自带 Web Speech API） ----
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    micBtn.disabled = true;
+    micBtn.title = '当前浏览器不支持语音识别，请用 Chrome';
+  } else {
+    var rec = new SR();
+    rec.lang = 'zh-CN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    micBtn.addEventListener('click', function () {
+      ensureAudio();
+      try { rec.start(); } catch (e) { /* 已在识别中 */ }
+    });
+    rec.addEventListener('start', function () {
+      micBtn.classList.add('listening');
+      waveState.textContent = 'LISTENING 聆听中';
+    });
+    rec.addEventListener('end', function () {
+      micBtn.classList.remove('listening');
+      waveState.textContent = 'STANDBY 待机';
+    });
+    rec.addEventListener('result', function (e) {
+      var t = e.results[0][0].transcript;
+      send(t);
+    });
+    rec.addEventListener('error', function () {
+      micBtn.classList.remove('listening');
+      waveState.textContent = 'STANDBY 待机';
+    });
+  }
+})();
+</script>
+</body>
+</html>
